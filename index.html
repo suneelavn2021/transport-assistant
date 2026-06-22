@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NT Transport Assistant</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: linear-gradient(135deg, #dce8fb 0%, #f4f6f9 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 16px;
+}
+
+.chat-container {
+  width: 100%;
+  max-width: 430px;
+  height: 620px;
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 8px 36px rgba(26,115,232,0.16);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Header ── */
+.chat-header {
+  background: linear-gradient(135deg, #1a73e8, #0d47a1);
+  color: white;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.header-avatar {
+  width: 44px; height: 44px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.header-info h3 { font-size: 15px; font-weight: 600; }
+.header-info p  { font-size: 12px; opacity: 0.88; margin-top: 2px; }
+.online-dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  background: #4caf50; border-radius: 50%;
+  margin-right: 5px;
+  animation: pulse 1.6s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity:1; } 50% { opacity:.3; }
+}
+
+/* ── Quick-reply chips ── */
+.chips-bar {
+  padding: 8px 12px 7px;
+  display: flex; gap: 6px; flex-wrap: wrap;
+  border-bottom: 1px solid #eef0f4;
+  background: #f8faff;
+  flex-shrink: 0;
+}
+.chip {
+  padding: 5px 12px;
+  background: #e8f0fe; color: #1a73e8;
+  border: 1px solid #c5d7f8; border-radius: 16px;
+  font-size: 11.5px; cursor: pointer;
+  white-space: nowrap; transition: background .18s;
+  user-select: none;
+}
+.chip:hover { background: #c5d7f8; }
+
+/* ── Message area ── */
+.chat-box {
+  flex: 1;
+  padding: 14px 14px 6px;
+  overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px;
+  scroll-behavior: smooth;
+}
+.chat-box::-webkit-scrollbar { width: 4px; }
+.chat-box::-webkit-scrollbar-thumb { background: #dde; border-radius: 2px; }
+
+/* ── Message rows ── */
+.msg-row {
+  display: flex; align-items: flex-end; gap: 8px;
+}
+.msg-row.user { flex-direction: row-reverse; }
+
+.bot-icon {
+  width: 28px; height: 28px;
+  background: #e8f0fe; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+
+.msg-col {
+  display: flex; flex-direction: column;
+  max-width: 78%;
+}
+.msg-row.user .msg-col { align-items: flex-end; }
+
+.bubble {
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 13.5px; line-height: 1.55;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.msg-row.bot  .bubble {
+  background: #f1f3f4; color: #202124;
+  border-bottom-left-radius: 4px;
+}
+.msg-row.user .bubble {
+  background: linear-gradient(135deg, #1a73e8, #1558b0);
+  color: white; border-bottom-right-radius: 4px;
+}
+
+.msg-time {
+  font-size: 10px; color: #aaa;
+  margin-top: 3px; padding: 0 4px;
+}
+
+/* ── Typing indicator ── */
+.typing-dots {
+  background: #f1f3f4;
+  padding: 10px 16px; border-radius: 18px;
+  border-bottom-left-radius: 4px;
+  display: flex; gap: 5px; align-items: center;
+}
+.typing-dots span {
+  width: 7px; height: 7px;
+  background: #aaa; border-radius: 50%;
+  animation: bounce 1.2s infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: .18s; }
+.typing-dots span:nth-child(3) { animation-delay: .36s; }
+@keyframes bounce {
+  0%,60%,100% { transform: translateY(0); }
+  30%          { transform: translateY(-7px); }
+}
+
+/* ── Input bar ── */
+.chat-input {
+  padding: 10px 12px;
+  border-top: 1px solid #eef0f4;
+  display: flex; gap: 8px; align-items: center;
+  background: white; flex-shrink: 0;
+}
+.chat-input input {
+  flex: 1;
+  padding: 10px 16px;
+  border: 1.5px solid #e0e0e0; border-radius: 24px;
+  outline: none; font-size: 13.5px;
+  background: #fafafa; transition: border-color .2s;
+}
+.chat-input input:focus { border-color: #1a73e8; background: white; }
+.chat-input button {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, #1a73e8, #1558b0);
+  color: white; border: none; border-radius: 50%;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: transform .15s;
+}
+.chat-input button:hover  { transform: scale(1.06); }
+.chat-input button:active { transform: scale(0.94); }
+.send-svg { width: 18px; height: 18px; fill: white; }
+
+/* ── Mobile full-screen ── */
+@media (max-width: 460px) {
+  body { padding: 0; align-items: flex-end; }
+  .chat-container { height: 100dvh; max-width: 100%; border-radius: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="chat-container">
+
+  <div class="chat-header">
+    <div class="header-avatar">🚌</div>
+    <div class="header-info">
+      <h3>Suneel – NT Transport Assistant</h3>
+      <p><span class="online-dot"></span>Online · NT Transport Helpdesk</p>
+    </div>
+  </div>
+
+  <div class="chips-bar">
+    <span class="chip" onclick="sendChip('Where is my cab?')">Where is my cab?</span>
+    <span class="chip" onclick="sendChip('Nodal point issue')">Nodal point</span>
+    <span class="chip" onclick="sendChip('Driver issue')">Driver issue</span>
+    <span class="chip" onclick="sendChip('Change home address')">Change address</span>
+    <span class="chip" onclick="sendChip('Emergency cab request')">Emergency cab</span>
+    <span class="chip" onclick="sendChip('Forgot belongings in cab')">Lost belongings</span>
+  </div>
+
+  <div class="chat-box" id="chatBox"></div>
+
+  <div class="chat-input">
+    <input type="text" id="userInput" placeholder="Ask me about transport…" autocomplete="off" />
+    <button onclick="sendMessage()" aria-label="Send">
+      <svg class="send-svg" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+
+</div>
+
+<script>
+// ================================================================
+//  KNOWLEDGE BASE — NT Transport Helpdesk FAQs (30 entries)
+// ================================================================
+const KB = [
+  {
+    keywords: [
+      "where is my cab","cab location","track cab","cab tracking","find cab",
+      "cab status","locate cab","cab whereabouts","routematic track",
+      "where cab","my cab","cab now","cab today"
+    ],
+    answer: "Dear Partner,\n\nCab details and live tracking are available in the Routematic application. Please reach your designated nodal point at the scheduled ETA.\n\n📞 For real-time help: 020 4853 8288 or 8404449631"
+  },
+  {
+    keywords: [
+      "route concern","inappropriate route","long route","wrong route",
+      "route change","clubbing","distance clubbing","route issue","route problem",
+      "far route","long distance route","routing issue","route too long","route request"
+    ],
+    answer: "Dear Partner,\n\nWe regret any inconvenience caused. We will review your route and make changes wherever feasible.\n\nPlease note that routes are system-generated based on safety, optimization, and operational feasibility. Our team will discuss your concerns for appropriate action.\n\nThank you for your understanding."
+  },
+  {
+    keywords: [
+      "cab passed","cab skipped nodal","cab didn't stop","cab did not stop",
+      "cab went past","cab missed nodal","cab crossed nodal","nodal skipped",
+      "passed my nodal","skipped nodal","cab passed without stopping"
+    ],
+    answer: "Dear Partner,\n\nOur records indicate the cab reached the nodal point at the scheduled time. If you were present but couldn't locate the cab, please call our Helpdesk immediately for real-time support.\n\n📞 020 4853 8288 or 8404449631"
+  },
+  {
+    keywords: [
+      "5:00 hrs","5am drop","05:00","exceptional drop","schedule 5am",
+      "early drop 5","5 hours drop","5am schedule","schedule at 5","5 am cab"
+    ],
+    answer: "Dear Partner,\n\n5:00 hrs is an exception approved by your division's ILT and communicated to the Transport team.\n\nScheduling at 5:00 hrs is available only for partners who have received exception approval from their ILT. Please check with your ILT."
+  },
+  {
+    keywords: [
+      "emergency cab","adhoc cab","adhoc request","ad hoc","urgent cab",
+      "need cab urgently","emergency transport","immediate cab","cab asap",
+      "cab right now","unplanned cab","unscheduled cab"
+    ],
+    answer: "Dear Partner,\n\nEmergency requests are supported in real time via email to Helpdesk Transport.\n\nAdhoc requests can be raised in the Routematic application one hour prior to the drop schedule.\n\n📞 For immediate support: 020 4853 8288 or 8404449631"
+  },
+  {
+    keywords: [
+      "missed scheduled drop","missed drop","missed cab","need cab now",
+      "couldn't board cab","couldn't avail drop","cab already left",
+      "drop missed","drop schedule missed","couldn't catch cab"
+    ],
+    answer: "Dear Partner,\n\nIf you cannot avail the scheduled drop, please cancel it in advance.\n\nIf you already missed it, you may raise an adhoc request in the Routematic application one hour before the drop schedule.\n\n📞 For help: 020 4853 8288 or 8404449631"
+  },
+  {
+    keywords: [
+      "pickup between home","en route pickup","pick me up on way",
+      "midpoint pickup","between home and nodal","pickup en route",
+      "pick up between","stop between home","doorstep pickup"
+    ],
+    answer: "Dear Partner,\n\nTransportation is permitted only from designated nodal or home locations.\n\nPickup or drop at any en-route location is a violation of transport policy and may result in safety, security, and compliance concerns."
+  },
+  {
+    keywords: [
+      "nodal before home","nodal before my home","assigned nodal before",
+      "nodal point order","incorrect nodal order","nodal comes before house"
+    ],
+    answer: "Dear Partner,\n\nNodal points are selected for route feasibility and fairness to all employees in the area.\n\nPickups are available only at approved nodal points. For assistance, please contact the Transport Command Center."
+  },
+  {
+    keywords: [
+      "no public transport","cant reach nodal","cannot reach nodal",
+      "no bus to nodal","public transport unavailable","no auto to nodal",
+      "no transport to nodal","reach nodal point","how to reach nodal"
+    ],
+    answer: "Dear Partner,\n\nAs per the new nodal policy, partners are expected to commute independently to the assigned nodal point as per the ETA.\n\nTransport services operate only from designated nodal locations. We regret any inconvenience caused."
+  },
+  {
+    keywords: [
+      "nodal far","nodal too far","nodal distant","nodal increases travel",
+      "nodal time increase","far from home nodal","long travel nodal",
+      "nodal distance too much","nodal point far","far nodal point"
+    ],
+    answer: "Dear Partner,\n\nAll nodal points are now within 3 km of partners' residences as per the new transport policy.\n\nThe transport team can change your nodal point to an available alternative. Please contact the Transport Helpdesk and confirm if you'd like to proceed."
+  },
+  {
+    keywords: [
+      "eta changing","eta change","eta varies","cab arriving early",
+      "early cab","eta fluctuating","eta wrong","arrival time wrong",
+      "estimated time changing","cab early","eta not accurate","eta different"
+    ],
+    answer: "Dear Partner,\n\nWe apologize for the inconvenience. ETA may vary by 5–15 minutes based on schedules and real-time traffic conditions.\n\nSignificant changes, if any, will be addressed separately. Thank you for your understanding."
+  },
+  {
+    keywords: [
+      "change nodal not feasible","nodal change not possible","cannot change nodal",
+      "nodal change rejected","nodal request denied","nodal allocation change",
+      "reassign nodal","nodal not changing","request to change nodal"
+    ],
+    answer: "Dear Partner,\n\nNodal points are allocated based on route feasibility and established clustering norms.\n\nThe current nodal location was determined after careful consideration of route efficiency, safety, and fairness. To review alternative nodal points in your area, please visit the Transport Command Center."
+  },
+  {
+    keywords: [
+      "opt in transport","opt out transport","opting back","re-enroll transport",
+      "rejoin transport","opted out","opted in","transport enrollment",
+      "survey opt","transport opt","opt back in","opt back","opt-in","opt-out"
+    ],
+    answer: "Dear Partner,\n\nFor opt-in/opt-out queries, please contact the Transport Helpdesk.\n\n• Opted in during the survey → transport available from March 16th, 2026\n• Opted out before/during the survey → not eligible until next year\n\n📞 020 4853 8288 or 8404449631"
+  },
+  {
+    keywords: [
+      "driver not answering","driver not picking up","cant reach driver",
+      "driver unreachable","driver not responding","driver ignoring call",
+      "driver phone not reachable","driver call unanswered"
+    ],
+    answer: "Dear Partner,\n\nDrivers are instructed not to answer calls while driving to avoid distractions and safety risks.\n\nFor real-time assistance, please contact the Transport Helpdesk — our team will be glad to help.\n\n📞 020 4853 8288 or 8404449631"
+  },
+  {
+    keywords: [
+      "rude driver","driver rude","rash driving","loud music in cab",
+      "ac not working","ac broken","bad driver","driver behavior",
+      "driver complaint","driver misconduct","driver issue","abusive driver",
+      "driver problem","uncomfortable cab","rash drive","driver loud music"
+    ],
+    answer: "Dear Partner,\n\nWe sincerely apologize for the unpleasant experience.\n\nYour feedback regarding driver behavior (rude conduct, rash driving, loud music, or AC not functioning) will be shared with the concerned team for appropriate action.\n\nWe are committed to ensuring a better experience for you."
+  },
+  {
+    keywords: [
+      "transport boundary","boundary extension","extend boundary",
+      "outside boundary","boundary request","extend transport zone",
+      "service boundary","coverage area","boundary limit","out of boundary"
+    ],
+    answer: "Dear Partner,\n\nTransport boundaries are determined based on safety, route feasibility, and operational considerations.\n\nThe transport team periodically reviews boundaries and communicates any approved changes to all partners. Thank you for your patience."
+  },
+  {
+    keywords: [
+      "new joiner","new employee","new hire","unable to schedule roster",
+      "profile not created","profile sync","routematic profile","account not active",
+      "profile not activated","new joinee","first day schedule","join transport"
+    ],
+    answer: "Dear Partner,\n\nScheduling is available only after your profile is created and activated in the system.\n\nFor new joiners, there may be a short synchronization period before activation in the Routematic app. Once active, you can schedule your roster.\n\nIf issues persist, please share a screenshot of the error or visit the Transport Command Center."
+  },
+  {
+    keywords: [
+      "trips not visible","trip not showing","cant see trip","trip missing",
+      "trip disappeared","scheduled trip not visible","booking not visible",
+      "trip not appearing","trip not displayed","trip not found","route not visible"
+    ],
+    answer: "Dear Partner,\n\nTrip details are visible in the application after the route finalization process.\n\nPlease check the application after the cut-off time. If trip details are still not visible, contact the Transport Helpdesk or visit the Command Center for assistance."
+  },
+  {
+    keywords: [
+      "change address","change home address","home address","update address",
+      "new address","address change","address update","workday address",
+      "shifted home","moved home","new home","relocated","update my address"
+    ],
+    answer: "Dear Partner,\n\nTo update your home address:\n1. Update on Workday and share a screenshot with the Transport Team.\n2. Provide the complete address with PIN code and accurate lat/long.\n3. Changes are subject to transport boundaries — effective in 2 calendar days.\n\n📍 To get coordinates: Open Google Maps → Long press your exact location → Coordinates appear in the search bar."
+  },
+  {
+    keywords: [
+      "geocode","geo-code","geo code","address mismatch","wrong pin on map",
+      "map mismatch","geocoding error","gps mismatch","location mismatch",
+      "wrong location pin","pin mismatch","location pinning","incorrect pin"
+    ],
+    answer: "Dear Partner,\n\nPlease update your address with correct map pinning in the Routematic application to resolve geocode mismatches.\n\nEnsure the pin accurately reflects your pickup/drop location. Manual corrections are not possible from the helpdesk — corrections are system-driven.\n\nFor support, please visit the Command Center."
+  },
+  {
+    keywords: [
+      "missed cab pickup","missed morning cab","pickup next shift",
+      "alternative pickup","missed morning pickup","no pickup arrangement",
+      "miss the pickup cab","pickup cab missed","missed the pickup"
+    ],
+    answer: "Dear Partner,\n\nAs per transport policy, pickup trips are scheduled only once per day.\n\nIf the scheduled cab is missed, an alternative pickup cannot be arranged. You will need to arrange your own commute for that day."
+  },
+  {
+    keywords: [
+      "midway deboard","get off midway","mid trip stop","deboard in between",
+      "leave cab midway","get down early","exit midway","mid-trip deboarding",
+      "halfway stop","stop in middle","midway stop","drop me midway"
+    ],
+    answer: "Dear Partner,\n\nMid-trip deboarding is not allowed as per Transport Policy.\n\nFor any genuine emergencies during the trip, please contact the Transport Helpdesk immediately.\n\nThank you for your understanding."
+  },
+  {
+    keywords: [
+      "parcel","collect parcel","stop for parcel","package pickup",
+      "stop cab for package","unscheduled stop","personal stop",
+      "parcel collection","pick up parcel","cab stop detour","stop at shop"
+    ],
+    answer: "Dear Partner,\n\nUnscheduled stops during transit are not permitted under NT Transport policy to ensure safety and compliance with route plans.\n\nThank you for your understanding."
+  },
+  {
+    keywords: [
+      "routematic login","login error","login issue","cant login to routematic",
+      "cannot login routematic","routematic error","app login failed",
+      "schedule roster issue","routematic app not working","routematic problem",
+      "unable to schedule roster","routematic not opening","routematic crash"
+    ],
+    answer: "Dear Partner,\n\nWe understand you're experiencing login issues in Routematic. Please try:\n1. Clearing the app's cache\n2. Reinstalling the app\n\nIf the issue persists, send relevant screenshots or visit the Transport Command Center.\n\n📞 For immediate support: 020-4853 8288 or 8404449631"
+  },
+  {
+    keywords: [
+      "forgot belongings","left items in cab","lost item cab","belongings in cab",
+      "forgot bag","lost bag cab","left phone in cab","lost phone cab",
+      "left wallet in cab","forgot stuff","items left in cab","lost my bag",
+      "bag in cab","left belongings"
+    ],
+    answer: "Dear Partner,\n\nPlease share the trip details, date, and item description at the earliest so we can coordinate with the vendor/driver to attempt recovery.\n\nPlease note that recovery cannot always be guaranteed as cabs operate back-to-back trips.\n\nWe will do our best to assist you."
+  },
+  {
+    keywords: [
+      "motion sickness","feel sick in cab","nausea in cab","window down",
+      "ac off request","feeling unwell cab","sick in cab","motion sick",
+      "vomiting in cab","dizzy in cab","unwell during trip"
+    ],
+    answer: "Dear Partner,\n\nWe're sorry you're dealing with motion sickness.\n\nWe will communicate with the driver to increase AC airflow or adjust the temperature. The driver will try to accommodate your request while balancing comfort for all partners.\n\nFor safety, windows must remain closed during the trip. Please reach out if you need further support."
+  },
+  {
+    keywords: [
+      "luggage","baggage","carry bags","bags in cab","luggage allowed",
+      "carry luggage","personal bags","suitcase","items allowed in cab",
+      "carry bag","bag allowed","luggage policy"
+    ],
+    answer: "Dear Partner,\n\nSmall personal luggage is allowed in the company cab, provided there is sufficient space and it does not inconvenience other partners.\n\nThank you for your cooperation in ensuring a comfortable ride for all."
+  },
+  {
+    keywords: [
+      "cab wait","wait at nodal","waiting time cab","make cab wait",
+      "hold the cab","nodal wait time","cab hold","asking cab to wait",
+      "cab waiting","request cab to wait"
+    ],
+    answer: "Dear Partner,\n\nPartners must be present at the nodal point at the scheduled ETA.\n\nCabs cannot wait beyond the scheduled time as it causes delays for other partners and impacts transport SLAs.\n\nPlease ensure you are at the nodal point on time."
+  },
+  {
+    keywords: [
+      "uncomfortable seating","suv third row","back seat uncomfortable",
+      "third row suv","cramped seat","seat comfort issue","seating issue in suv",
+      "suv back seat","third row uncomfortable","suv seat problem","backseat cramped"
+    ],
+    answer: "Dear Partner,\n\nTo address space constraints in SUV layouts, the seating policy caps vehicle occupancy at five people instead of six — even though the third row can technically accommodate three partners.\n\nYou may discuss a seat swap with a fellow partner for a more comfortable arrangement.\n\nThank you for your cooperation."
+  },
+  {
+    keywords: [
+      "escalate nodal","escalate transport issue","raise complaint transport",
+      "file complaint","escalation","formal complaint transport",
+      "nodal complaint","complain about nodal","raise grievance","want to escalate",
+      "nodal inappropriate","report nodal issue"
+    ],
+    answer: "Dear Partner,\n\nThank you for your feedback regarding the assigned nodal point. We acknowledge it may not be fully convenient.\n\nNodal point allocations are made through comprehensive evaluation balancing safety, operational feasibility, and transport policy guidelines.\n\nYour feedback has been formally recorded and will be considered in periodic reviews. For further assistance, please write back to the Transport Helpdesk."
+  }
+];
+
+// ================================================================
+//  SPECIAL RESPONSES
+// ================================================================
+const WELCOME =
+  "Hello! 👋 I'm Suneel, your NT Transport Assistant.\n\n" +
+  "I can help you with:\n" +
+  "• Cab tracking & routing queries\n" +
+  "• Nodal point concerns\n" +
+  "• Driver issues & feedback\n" +
+  "• Routematic app support\n" +
+  "• Home address changes\n" +
+  "• Emergency / adhoc cab requests\n\n" +
+  "How can I assist you today?";
+
+const FALLBACK =
+  "I'm sorry, I couldn't find a specific answer to your query.\n\n" +
+  "For immediate assistance, please contact:\n" +
+  "📞 Helpdesk Transport Pune\n" +
+  "020 4853 8288 or 8404449631\n\n" +
+  "You may also visit the Transport Command Center, or try rephrasing your question.";
+
+const GREET_RE = /^(hi|hello|hey|good morning|good evening|good afternoon|namaste|hii|helo|howdy|yo)\b/;
+const HELP_RE  = /\b(help|assist|support|what can you do|options|menu)\b/;
+
+// ================================================================
+//  STOP WORDS (excluded from partial matching)
+// ================================================================
+const STOP = new Set([
+  "and","the","for","you","are","can","how","did","not","was","has","had",
+  "its","but","may","yet","nor","too","via","per","due","let","now","this",
+  "that","with","from","have","been","will","they","them","our","your","mine",
+  "want","need","please","hello","dear","thank","thanks"
+]);
+
+function tokenize(str) {
+  return str.toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(w => w.length >= 3 && !STOP.has(w));
+}
+
+// ================================================================
+//  MATCHING ENGINE — score-based
+// ================================================================
+function getReply(input) {
+  const lower = input.toLowerCase().trim();
+
+  if (GREET_RE.test(lower)) {
+    return "Hello! 👋 How can I assist you with NT Transport today?\n\nFeel free to ask about cab tracking, nodal points, driver issues, Routematic app, address changes, or emergency cabs.";
+  }
+  if (HELP_RE.test(lower)) {
+    return WELCOME;
+  }
+
+  const tokens = tokenize(lower);
+  let bestScore = 0;
+  let bestAnswer = null;
+
+  for (const entry of KB) {
+    let topScore = 0;
+
+    for (const kw of entry.keywords) {
+      let score = 0;
+      if (lower.includes(kw)) {
+        // Full phrase match — weight by phrase length
+        score = kw.split(/\s+/).length * 9 + 4;
+      } else {
+        // Partial word-overlap match
+        const kwTokens = tokenize(kw);
+        const overlap = kwTokens.filter(w => tokens.includes(w)).length;
+        if (overlap > 0) {
+          score = overlap * 5;
+        }
+      }
+      if (score > topScore) topScore = score;
+    }
+
+    if (topScore > bestScore) {
+      bestScore = topScore;
+      bestAnswer = entry.answer;
+    }
+  }
+
+  // Require at least a 2-word phrase match (22) or 2 overlapping words (10)
+  return bestScore >= 10 ? bestAnswer : FALLBACK;
+}
+
+// ================================================================
+//  UI HELPERS
+// ================================================================
+function nowTime() {
+  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function addMessage(text, type) {
+  const box = document.getElementById("chatBox");
+
+  const row = document.createElement("div");
+  row.className = "msg-row " + type;
+
+  if (type === "bot") {
+    const icon = document.createElement("div");
+    icon.className = "bot-icon";
+    icon.textContent = "🚌";
+    row.appendChild(icon);
+  }
+
+  const col = document.createElement("div");
+  col.className = "msg-col";
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = text;
+
+  const ts = document.createElement("div");
+  ts.className = "msg-time";
+  ts.textContent = nowTime();
+
+  col.appendChild(bubble);
+  col.appendChild(ts);
+  row.appendChild(col);
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+function showTyping() {
+  const box = document.getElementById("chatBox");
+  const row = document.createElement("div");
+  row.className = "msg-row bot";
+  row.id = "typingRow";
+
+  const icon = document.createElement("div");
+  icon.className = "bot-icon";
+  icon.textContent = "🚌";
+
+  const dots = document.createElement("div");
+  dots.className = "typing-dots";
+  dots.innerHTML = "<span></span><span></span><span></span>";
+
+  row.appendChild(icon);
+  row.appendChild(dots);
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById("typingRow");
+  if (el) el.remove();
+}
+
+// ================================================================
+//  SEND LOGIC
+// ================================================================
+function sendMessage() {
+  const inp = document.getElementById("userInput");
+  const text = inp.value.trim();
+  if (!text) return;
+
+  addMessage(text, "user");
+  inp.value = "";
+
+  showTyping();
+  // Slight delay simulates thinking
+  const delay = 600 + Math.min(text.length * 8, 800);
+  setTimeout(() => {
+    removeTyping();
+    addMessage(getReply(text), "bot");
+  }, delay);
+}
+
+function sendChip(text) {
+  document.getElementById("userInput").value = text;
+  sendMessage();
+}
+
+// ================================================================
+//  INIT
+// ================================================================
+document.getElementById("userInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") sendMessage();
+});
+
+document.getElementById("userInput").focus();
+
+// Welcome message after brief pause
+setTimeout(() => addMessage(WELCOME, "bot"), 350);
+</script>
+
+</body>
+</html>
